@@ -35,6 +35,6 @@
     "https://nl1.api.radio-browser.info/*"
   ],
   "optional_permissions": [
-    "<all_urls>"
+    "*://*/*"
   ]
 }
