@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <span class="logo">((·))</span>
+    <h1>Radio</h1>
+  </header>
+
+  <section id="now" class="hidden">
+    <div class="np-row">
+      <div class="np-info">
+        <div id="np-name" class="np-name"></div>
+        <div id="np-sub" class="np-sub"></div>
+      </div>
+      <div id="eq" class="eq"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="np-controls">
+      <button id="btn-toggle" title="播放/暂停">▶</button>
+      <button id="btn-stop" title="停止">■</button>
+      <input id="volume" type="range" min="0" max="100" value="80" />
+    </div>
+    <div id="np-error" class="np-error hidden"></div>
+  </section>
+
+  <div class="search-row">
+    <input id="q" type="search" placeholder="搜索电台（Radio Browser）…" />
+    <button id="btn-clear" class="hidden" title="返回电台列表">✕</button>
+  </div>
+
+  <section id="list-title"></section>
+  <ul id="stations"></ul>
+  <div id="status" class="status hidden"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

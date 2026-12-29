@@ -1,0 +1,37 @@
+{
+  "manifest_version": 2,
+  "name": "Radio",
+  "version": "0.1.0",
+  "description": "网络收音机：Radio Browser 搜索、预设电台、固定收藏，后台持续播放。",
+  "homepage_url": "https://github.com/wwyywzh/webext-radio",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "radio@wwyywzh.dev",
+      "strict_min_version": "115.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png"
+  },
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_title": "Radio",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "48": "icons/icon-48.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "https://all.api.radio-browser.info/*",
+    "https://de1.api.radio-browser.info/*",
+    "https://nl1.api.radio-browser.info/*"
+  ]
+}
