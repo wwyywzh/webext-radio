@@ -7,6 +7,7 @@
   --hover: #f0f0f5;
   --accent: #0a84ff;
   --danger: #d70022;
+  --song: #b07d00;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -17,6 +18,7 @@
     --hover: #3a3944;
     --accent: #4aa3ff;
     --danger: #ff6b6b;
+    --song: #f5c04a;
   }
 }
 
@@ -24,7 +26,7 @@
 
 body {
   width: 340px;
-  max-height: 540px;
+  max-height: 560px;
   overflow-y: auto;
   background: var(--bg);
   color: var(--fg);
@@ -49,10 +51,25 @@ h1 { font-size: 15px; font-weight: 600; }
 .hidden { display: none !important; }
 
 .np-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.np-info { flex: 1; min-width: 0; }
 .np-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-song {
+  color: var(--song);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .np-sub { color: var(--muted); font-size: 11px; }
 
-/* 播放指示：状态条，非电平表 */
+/* 真实频谱（canvas） */
+#wave {
+  flex: none;
+  width: 64px;
+  height: 24px;
+}
+
+/* 播放指示：状态条（拿不到电平时的回退） */
 .eq { display: flex; align-items: flex-end; gap: 2px; height: 16px; flex: none; }
 .eq i { width: 3px; background: var(--accent); border-radius: 1px; height: 4px; }
 .eq.on i { animation: bounce 0.9s ease-in-out infinite; }
@@ -138,3 +155,18 @@ h1 { font-size: 15px; font-weight: 600; }
 .st-pin.pinned { color: #f5b400; }
 
 .status { padding: 10px 14px; color: var(--muted); font-size: 12px; }
+
+#perm-row { padding: 0 12px 10px; }
+#btn-perm {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  text-align: center;
+}
+#btn-perm:hover { color: var(--fg); border-color: var(--accent); }
+#btn-perm.granted { border-style: solid; color: var(--accent); }

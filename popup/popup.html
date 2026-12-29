@@ -14,8 +14,10 @@
     <div class="np-row">
       <div class="np-info">
         <div id="np-name" class="np-name"></div>
+        <div id="np-song" class="np-song hidden"></div>
         <div id="np-sub" class="np-sub"></div>
       </div>
+      <canvas id="wave" width="64" height="24" class="hidden" title="实时频谱"></canvas>
       <div id="eq" class="eq"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
     <div class="np-controls">
@@ -34,6 +36,10 @@
   <section id="list-title"></section>
   <ul id="stations"></ul>
   <div id="status" class="status hidden"></div>
+
+  <footer id="perm-row">
+    <button id="btn-perm"></button>
+  </footer>
 
   <script src="popup.js"></script>
 </body>

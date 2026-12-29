@@ -5,7 +5,10 @@
 ## 功能
 
 - **后台播放**：唯一的 `<audio>` 住在持久 background 页里，关掉 popup 音乐不断；Firefox 不会挂起正在放音频的 background 页
-- **预设电台**：Nightride FM、Radio Paradise（主频道/Mellow）、SomaFM Groove Salad / Drone Zone，全部 HTTPS 直流（无 HLS 依赖）
+- **真实频谱**：CORS 允许的电台（含全部预设）用 AnalyserNode 取真实频谱画在 popup 里；不允许的自动回退为播放状态条，不伪造电平
+- **ICY 歌名**：独立短连接带 `Icy-MetaData:1` 请求头，读到第一个元数据块即断开，60s 刷新；歌名同步进系统媒体控制（Media Session）。预设电台开箱即用；任意电台需在 popup 底部开启可选权限（`<all_urls>`，仅用于对电台流取歌名，可随时撤回）
+- **HLS 支持**：`.m3u8` 电台经内置 hls.js 1.5.20（MSE）播放；URL 不带 .m3u8 但原生解码失败的流也会自动用 hls.js 重试一次
+- **预设电台**：Nightride FM、Radio Paradise（主频道/Mellow）、SomaFM Groove Salad / Drone Zone，全部 HTTPS 直流，均已实测可达
 - **在线搜索**：[Radio Browser](https://www.radio-browser.info) 公开 API，按票数排序，三个官方镜像自动回退
 - **固定收藏**：☆ 一键置顶，存本地 `storage.local`（最多 50 个）
 - **系统媒体键**：Media Session API，键盘播放/暂停/停止、Windows 系统媒体弹窗直接可用
@@ -16,6 +19,7 @@
 
 - 搜索词只发给 Radio Browser 镜像；音频直连电台广播服务器
 - 无账号、无遥测、无分析；本地只存固定电台、音量、上次电台
+- 可选的 `<all_urls>` 权限默认不申请，开启只用于对任意电台流取 ICY 歌名，可一键撤回
 - 网络流量遵循 Firefox 自身的代理设置（含 PAC / SOCKS）
 
 ## 安装
@@ -48,17 +52,18 @@ web-ext lint             # 附加组件规范检查
 ## 结构
 
 ```
-manifest.json     MV2 清单（Firefox 115+）
-background.js     持久后台页：<audio> 播放、Media Session、自动重连
-popup/            工具栏弹出：搜索、电台列表、固定、音量、播放控制
+manifest.json     MV2 清单（Firefox 128+）
+background.js     持久后台页：<audio> 播放、HLS(hls.js)、ICY 歌名、频谱、自动重连
+vendor/hls.min.js hls.js 1.5.20（未改动，来自 npm 官方发行包）
+popup/            工具栏弹出：搜索、电台列表、固定、音量、频谱、歌名、可选权限开关
 icons/            图标
 ```
 
-## 已知边界（v0.1）
+## 已知边界（v0.2）
 
-- 不支持 HLS（.m3u8）流；搜索结果里这类电台会播放失败，后续可加 hls.js
-- 不解析 ICY 元数据（当前歌名），只显示电台信息
-- 波形为播放状态指示条，非真实电平表
+- HLS 电台不显示 ICY 歌名（元数据在 EXT-X/ID3 里，另有协议，暂未解析）
+- 不允许 CORS 的电台无真实频谱，回退为播放状态条（依然正常出声）
+- 频谱与歌名在 Firefox 桌面版验证路径：预设电台已用真实流逐条验证；其他电台视服务器而定
 
 ## License
 

@@ -1,6 +1,6 @@
 'use strict';
 
-/* Radio popup：预设 + 固定电台 + Radio Browser 搜索 */
+/* Radio popup：预设 + 固定电台 + Radio Browser 搜索 + 频谱/歌名显示 */
 
 const PRESETS = [
   {
@@ -51,8 +51,10 @@ const $ = (sel) => document.querySelector(sel);
 const el = {
   now: $('#now'),
   npName: $('#np-name'),
+  npSong: $('#np-song'),
   npSub: $('#np-sub'),
   npError: $('#np-error'),
+  wave: $('#wave'),
   eq: $('#eq'),
   btnToggle: $('#btn-toggle'),
   btnStop: $('#btn-stop'),
@@ -62,12 +64,18 @@ const el = {
   listTitle: $('#list-title'),
   stations: $('#stations'),
   status: $('#status'),
+  btnPerm: $('#btn-perm'),
 };
 
 let pins = [];          // storage.local.pins
 let query = '';
 let searchSeq = 0;
 let lastState = null;
+
+// 频谱
+let levels = null;      // 最近一次电平数组
+let lastLevelsAt = 0;   // 收到电平的时间；>600ms 没有就回退到状态条
+const waveCtx = el.wave.getContext('2d');
 
 init();
 
@@ -78,6 +86,7 @@ async function init() {
   lastState = st;
   render(st);
   bindEvents();
+  await renderPerm();
 }
 
 function send(msg) {
@@ -116,10 +125,75 @@ function bindEvents() {
     el.q.focus();
   });
 
-  // 后台状态变化（含播放/出错/重连）推送
+  // 后台推送
   browser.runtime.onMessage.addListener((msg) => {
-    if (msg.type === 'changed') render(msg.state);
+    if (msg.type === 'changed') {
+      render(msg.state);
+    } else if (msg.type === 'levels') {
+      levels = msg.levels;
+      lastLevelsAt = Date.now();
+      drawWave();
+    }
   });
+
+  el.btnPerm.addEventListener('click', togglePerm);
+}
+
+/* ---------- 频谱 ---------- */
+
+function drawWave() {
+  // 电平断供超过 600ms → 不可用，回退状态条
+  const fresh = Date.now() - lastLevelsAt < 600 && levels;
+  el.wave.classList.toggle('hidden', !fresh);
+  el.eq.classList.toggle('hidden', fresh);
+  if (!fresh) return;
+
+  const w = el.wave.width;
+  const h = el.wave.height;
+  waveCtx.clearRect(0, 0, w, h);
+  const n = levels.length;
+  const gap = 2;
+  const bw = (w - gap * (n - 1)) / n;
+  waveCtx.fillStyle = cssVar('--accent');
+  for (let i = 0; i < n; i++) {
+    const v = Math.max(2, Math.round((levels[i] / 255) * h));
+    const x = i * (bw + gap);
+    waveCtx.fillRect(x, h - v, bw, v);
+  }
+}
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+/* ---------- 可选权限（全站歌名获取） ---------- */
+
+function hasAllUrls() {
+  return browser.permissions.contains({ origins: ['<all_urls>'] });
+}
+
+async function renderPerm() {
+  const granted = await hasAllUrls();
+  el.btnPerm.classList.toggle('granted', granted);
+  el.btnPerm.textContent = granted
+    ? '♪ 歌名显示：全站可用（点击撤回权限）'
+    : '♪ 歌名显示：预设电台可用 · 点击启用全站（可选权限）';
+}
+
+async function togglePerm() {
+  const granted = await hasAllUrls();
+  try {
+    if (granted) {
+      await browser.permissions.remove({ origins: ['<all_urls>'] });
+    } else {
+      const ok = await browser.permissions.request({ origins: ['<all_urls>'] });
+      if (!ok) return;
+    }
+  } catch (e) {
+    return; // 用户在弹出的确认框里取消
+  }
+  await renderPerm();
+  render(await send({ type: 'icy-reset' }));
 }
 
 /* ---------- 搜索 ---------- */
@@ -183,13 +257,22 @@ function render(st) {
   if (st.current) {
     el.now.classList.remove('hidden');
     el.npName.textContent = st.current.name;
+    const songText = st.mode === 'hls' ? null : st.song;
+    el.npSong.classList.toggle('hidden', !songText);
+    el.npSong.textContent = songText || '';
     const bits = [st.current.codec, st.current.bitrate ? `${st.current.bitrate}k` : '', st.current.country]
       .filter(Boolean);
+    if (st.mode === 'hls') bits.push('HLS');
     el.npSub.textContent = bits.join(' · ');
     el.npError.classList.toggle('hidden', !st.error);
     el.npError.textContent = st.error || '';
     const on = st.playing || st.buffering;
     el.eq.classList.toggle('on', on);
+    if (!on) {
+      // 停了就回退到静态指示，清掉画布
+      lastLevelsAt = 0;
+    }
+    drawWave();
     el.btnToggle.textContent = st.playing ? '❚❚' : '▶';
     el.volume.value = Math.round(st.volume * 100);
   } else {
@@ -220,7 +303,7 @@ function renderList(stations) {
     meta.className = 'st-meta';
     meta.textContent =
       [s.codec, s.bitrate ? `${s.bitrate}k` : '', s.country || s.tags]
-        .filter(Boolean).join(' · ') || ' ';
+        .filter(Boolean).join(' · ') || ' ';
     main.append(name, meta);
 
     const pin = document.createElement('button');
